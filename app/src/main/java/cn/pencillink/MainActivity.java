@@ -52,8 +52,8 @@ public class MainActivity extends Activity {
         });
         TextView brand=text("P E N C I L   L I N K",11);brand.setTextColor(blue);brand.setTypeface(null,Typeface.BOLD);
         if(!page.equals("home"))button("‹  首页",()->open("home"),false);
-        switch(page){case "connect":connection();break;case "douyin":douyin();break;case "words":words();break;case "advanced":advanced();break;default:home();}
-        text("笔键联动  0.3.1  ·  本机处理",11).setTextColor(muted);
+        switch(page){case "connect":connection();break;case "douyin":douyin();break;case "words":words();break;case "weread":weread();break;case "advanced":advanced();break;default:home();}
+        text("笔键联动  "+getString(R.string.app_version)+"  ·  本机处理",11).setTextColor(muted);
     }
     private void home(){
         heading("轻按，继续。","让笔上的一个按键，接住你的下一步。");
@@ -65,7 +65,8 @@ public class MainActivity extends Activity {
         menu("01","连接与按键","开启服务，录入你的操作键","connect");
         menu("02","抖音","单击切视频，双击点赞","douyin");
         menu("03","不背单词","认识与下一个，一键继续","words");
-        menu("04","高级与诊断","动作测试、应用匹配与停用","advanced");
+        menu("04","微信读书","短按笔键翻到下一页","weread");
+        menu("05","高级与诊断","动作测试、应用匹配与停用","advanced");
         text("首次使用，先进入「连接与按键」完成设置。",13);
     }
     private void connection(){
@@ -116,11 +117,19 @@ public class MainActivity extends Activity {
         button("打开校准浮窗设置",()->open("advanced"),false);
         note("只保存一个坐标。两种按钮位置相同时才适合一起使用。坐标无法判断复习页面，在其他页面可能误点；旋转、分屏、布局变化后需要重新校准。");
     }
+    private void weread(){
+        heading("微信读书","在书籍正文中短按一次笔键，翻到下一页。");
+        toggle("开启微信读书按键翻页","wereadEnabled",true);
+        toggle("上下滚动模式（向上滑动）","wereadVertical",false);
+        text("默认向左滑动。微信读书使用上下滚动时，请开启上滑模式。书架、目录等界面也会接收手势，请在正文使用。",14);
+        button("打开动作测试设置",()->open("advanced"),false);
+    }
     private void advanced(){
         heading("高级与诊断","确认信号，也确认每一步动作。");status();
         section("测试浮窗");toggle("显示动作测试与校准浮窗","panel",false);
         text("打开目标应用后，浮窗可测试当前动作、测试抖音点赞、校准位置或复制前台包名。先测试动作，再测试笔键，便于定位问题。",14);
         section("应用匹配");field("抖音包名","douyin","com.ss.android.ugc.aweme");field("不背单词包名","words","cn.com.langeasy.LangEasyLexis");
+        field("微信读书包名","weread",Config.WEREAD_PACKAGE);
         section("停用与隐私");
         button("关闭所有联动与浮窗",()->{
             Config.get(this).edit().putBoolean("enabled",false).putBoolean("panel",false).apply();

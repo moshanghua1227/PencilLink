@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory=$true)][string]$AndroidJar,
     [Parameter(Mandatory=$true)][string]$BuildTools,
     [string]$BuildDir = (Join-Path $PSScriptRoot '../../work/PencilLinkBuild'),
-    [string]$OutputApk = (Join-Path $PSScriptRoot '../PencilLink-0.3.1.apk')
+    [string]$OutputApk = (Join-Path $PSScriptRoot '../PencilLink-0.4.0.apk')
 )
 $ErrorActionPreference = 'Stop'
 function Run([string]$exe, [string[]]$arguments) {
@@ -20,7 +20,7 @@ $main = Join-Path $PSScriptRoot 'app/src/main'
 $manifest.manifest.SetAttribute('package','cn.pencillink')
 $manifest.Save("$BuildDir/AndroidManifest.xml")
 Run "$BuildTools/aapt2.exe" @('compile','--dir',"$main/res",'-o',"$BuildDir/resources.zip")
-Run "$BuildTools/aapt2.exe" @('link','-o',"$BuildDir/base.apk",'--manifest',"$BuildDir/AndroidManifest.xml",'-I',$AndroidJar,'--java',"$BuildDir/generated",'--min-sdk-version','26','--target-sdk-version','35','--version-code','4','--version-name','0.3.1',"$BuildDir/resources.zip")
+Run "$BuildTools/aapt2.exe" @('link','-o',"$BuildDir/base.apk",'--manifest',"$BuildDir/AndroidManifest.xml",'-I',$AndroidJar,'--java',"$BuildDir/generated",'--min-sdk-version','26','--target-sdk-version','35','--version-code','5','--version-name','0.4.0',"$BuildDir/resources.zip")
 $sources = @(Get-ChildItem "$main/java","$BuildDir/generated" -Recurse -Filter '*.java' | ForEach-Object FullName)
 Run "$JavaHome/bin/javac.exe" (@('-encoding','UTF-8','-source','8','-target','8','-classpath',$AndroidJar,'-d',"$BuildDir/classes") + $sources)
 Run "$JavaHome/bin/jar.exe" @('cf',"$BuildDir/classes.jar",'-C',"$BuildDir/classes",'.')

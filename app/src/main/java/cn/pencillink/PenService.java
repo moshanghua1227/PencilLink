@@ -14,6 +14,7 @@ import android.widget.*;
 import java.util.ArrayList;
 
 public class PenService extends AccessibilityService {
+    private static final int WEREAD = 3;
     static PenService live;
     static String status = "等待开启无障碍服务", lastKey = "尚未接收到按键";
     static long learnUntil;
@@ -65,7 +66,7 @@ public class PenService extends AccessibilityService {
             boolean valid=e.getEventTime()-downTime<=450 && !e.isCanceled();
             if(!Config.get(this).getBoolean("enabled",false) || target()!=heldTarget) { cancelPendingSwipe(); return true; }
             if(heldTarget==1) resolve(presses.up(e.getEventTime(),valid));
-            else if(valid) act();
+            else if(valid) act(heldTarget);
             return true;
         }
         if (!Config.get(this).getBoolean("enabled",false) || target()==0) return false;
@@ -87,12 +88,12 @@ public class PenService extends AccessibilityService {
         if(pendingSwipe!=null) handler.removeCallbacks(pendingSwipe);
         pendingSwipe=null;
         if(decision==PressResolver.DOUBLE) { status="已识别双击"; likeVideo(); return; }
-        if(decision==PressResolver.SINGLE) { if(target()==1) act(); return; }
+        if(decision==PressResolver.SINGLE) { act(1); return; }
         if(presses.waitingForRelease()) { status="已捕获第二次按下，等待松开点赞"; return; }
         pendingSwipe=()->{
             pendingSwipe=null;
             if(target()==1 && Config.get(this).getBoolean("enabled",false)) {
-                if(presses.timeout(SystemClock.uptimeMillis())==PressResolver.SINGLE) act();
+                if(presses.timeout(SystemClock.uptimeMillis())==PressResolver.SINGLE) act(1);
             } else presses.reset();
         };
         // On second DOWN the timeout becomes inert until UP resolves the pair.
@@ -111,12 +112,14 @@ public class PenService extends AccessibilityService {
         lastAction=SystemClock.elapsedRealtime();
         submitGesture(taps,"已发送视频双击点赞手势");
     }
-    private int target() {
-        AccessibilityNodeInfo root = getRootInActiveWindow();
+    private int target() { return target(getRootInActiveWindow()); }
+
+    private int target(AccessibilityNodeInfo root) {
         if (root==null || root.getPackageName()==null) return 0;
         String p=root.getPackageName().toString();
         if (p.equals(Config.douyin(this))) return 1;
         if (p.equals(Config.words(this))) return 2;
+        if (p.equals(Config.weread(this)) && Config.get(this).getBoolean("wereadEnabled", true)) return WEREAD;
         return 0;
     }
     private Rect screen() {
@@ -138,18 +141,40 @@ public class PenService extends AccessibilityService {
             },null);
         if (!accepted) { busy=false; status="系统未接受手势"; }
     }
-    void act() {
+    private void turnReadingPage(AccessibilityNodeInfo root, Rect screen) {
+        Rect bounds = new Rect();
+        root.getBoundsInScreen(bounds);
+        if (!bounds.intersect(screen) || bounds.isEmpty()) {
+            status = "无法读取微信读书窗口的位置";
+            return;
+        }
+
+        Path path = new Path();
+        if (Config.get(this).getBoolean("wereadVertical", false)) {
+            path.moveTo(bounds.exactCenterX(), bounds.top + bounds.height() * .76f);
+            path.lineTo(bounds.exactCenterX(), bounds.top + bounds.height() * .26f);
+        } else {
+            path.moveTo(bounds.left + bounds.width() * .80f, bounds.exactCenterY());
+            path.lineTo(bounds.left + bounds.width() * .20f, bounds.exactCenterY());
+        }
+        GestureDescription swipe = new GestureDescription.Builder()
+            .addStroke(new GestureDescription.StrokeDescription(path, 0, 240)).build();
+        submitGesture(swipe, "已发送微信读书下一页手势");
+    }
+
+    void act() { act(0); }
+
+    private void act(int expectedTarget) {
         if (!Config.get(this).getBoolean("enabled",false)) { status="请先开启联动总开关"; return; }
-        int t=target();
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        int t = target(root);
+        if (expectedTarget != 0 && t != expectedTarget) return;
         if (t==0) { status="当前界面不是配置的目标应用"; return; }
         if (busy || (lastAction!=0 && SystemClock.elapsedRealtime()-lastAction<ActionPolicy.interval(t))) return;
         lastAction=SystemClock.elapsedRealtime();
         Rect r=screen();
         if (t==1) { gesture(r.width()*.50f,r.height()*.77f,r.height()*.25f,ActionPolicy.SWIPE_MS); return; }
-        AccessibilityNodeInfo root=getRootInActiveWindow();
-        if(root==null || !Config.words(this).contentEquals(root.getPackageName()==null?"":root.getPackageName())) {
-            status="前台应用已变化，请重试"; return;
-        }
+        if (t == WEREAD) { turnReadingPage(root, r); return; }
         String knownLabel=Config.get(this).getString("label","认识");
         String nextLabel=Config.get(this).getString("nextLabel","下一个");
         ArrayList<AccessibilityNodeInfo> known=new ArrayList<>(), next=new ArrayList<>();
