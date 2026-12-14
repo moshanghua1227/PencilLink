@@ -112,6 +112,10 @@ Android Studio 打开本目录。需要 JDK 17、SDK Platform 35、AGP 8.9.2 和
 
 实现参考：[AccessibilityService](https://developer.android.com/reference/android/accessibilityservice/AccessibilityService) 与 [AccessibilityServiceInfo](https://developer.android.com/reference/android/accessibilityservice/AccessibilityServiceInfo)。系统能力不保证厂商向第三方转发每一种笔按键。
 
+## 许可范围
+
+PencilLink 自有的代码和文档采用仓库根目录 [MIT License](LICENSE)。该许可不适用于应用图标及其源素材、各种尺寸及自适应图标版本，也不适用于第三方文件或依赖（包括 Gradle Wrapper）；它们不因本仓库的 MIT 许可获得额外授权，原有许可及署名继续适用。第三方许可参见 [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES)。
+
 ## 贡献与问题反馈
 
 项目发起、需求设计及实机反馈：[@moshanghua1227](https://github.com/moshanghua1227)。开发协助：**Codex（OpenAI AI 编程助手）**。详细分工见 [CONTRIBUTORS.md](CONTRIBUTORS.md)。
